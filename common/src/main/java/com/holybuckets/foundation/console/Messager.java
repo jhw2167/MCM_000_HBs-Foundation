@@ -5,6 +5,7 @@ import com.holybuckets.foundation.networking.SimpleStringMessage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 
 /**
  * Description: Messaging class handles user friendly messaging via console or popup
@@ -67,6 +68,10 @@ public class Messager implements IMessager {
      */
     @Override
     public void sendBottomHeadsUp(Player p, String message) {
+    }
+
+    @Override
+    public void sendBottomHeadsUp(Player p, String message, DyeColor color) {
     }
 
 

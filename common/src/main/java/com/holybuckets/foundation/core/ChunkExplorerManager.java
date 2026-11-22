@@ -379,6 +379,14 @@ public class ChunkExplorerManager {
         return true;
     }
 
+    public static boolean isExploreAllowed() {
+        if (GENERAL_CONFIG == null || GENERAL_CONFIG.getServer() == null) return false;
+        if (!exploreChunksEnabled()) return false;
+        if (diskLimitExceeded()) return false;
+        if (averageTickTickTimeExceeded()) return false;
+        return !allocationRateExceeded();
+    }
+
     //Calls managers to explore chunks by calling chunk handler (pregenerator mod or native)
     private static void onExploreTick(ServerTickEvent event)
     {

@@ -25,17 +25,17 @@ public abstract class CreativeModeInventoryScreenMixin {
     @Shadow private float scrollOffs;
 
     @Inject(method = "selectTab", at = @At("RETURN"))
-    private void hbs$onSelectTab(CreativeModeTab tab, CallbackInfo ci) {
-        hbs$applyRowGaps();
+    private void onSelectTab(CreativeModeTab tab, CallbackInfo ci) {
+        applyRowGaps();
     }
 
     @Inject(method = "refreshCurrentTabContents", at = @At("RETURN"))
-    private void hbs$onRefreshCurrentTabContents(Collection<ItemStack> items, CallbackInfo ci) {
-        hbs$applyRowGaps();
+    private void onRefreshCurrentTabContents(Collection<ItemStack> items, CallbackInfo ci) {
+        applyRowGaps();
     }
 
     @Unique
-    private void hbs$applyRowGaps() {
+    private void applyRowGaps() {
         if (!FoundationCreativeTab.isFoundationTab(selectedTab)) return;
 
         CreativeModeInventoryScreen.ItemPickerMenu menu = ((CreativeModeInventoryScreen) (Object) this).getMenu();

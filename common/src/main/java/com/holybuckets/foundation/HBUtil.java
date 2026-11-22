@@ -52,6 +52,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.tags.TagKey;
@@ -146,7 +147,7 @@ public class HBUtil {
         };
     }
 
-        public static class PlayerUtil {
+    public static class PlayerUtil {
 
 
         public static List<ServerPlayer> getAllPlayers() {
@@ -270,6 +271,45 @@ public class HBUtil {
                 return mp == null ? null : mp.getServerPlayer();
             }
             return null;
+        }
+
+
+        //Inventory stuff
+        public static HashMap<ItemStack, Integer> parseInventory(Inventory inventory) {
+            return ItemUtil.parseInventory(inventory);
+        }
+
+        public static Map<Block, Integer> parseInventoryBlocks(Inventory inventory) {
+            Map<ItemStack, Integer> itemMap = ItemUtil.parseInventory(inventory);
+            Map<Block, Integer> blockMap = new HashMap<>();
+            for(Map.Entry<ItemStack, Integer> entry : itemMap.entrySet()) {
+                ItemStack stack = entry.getKey();
+                Block block = Block.byItem(stack.getItem());
+                if(block==Blocks.AIR) continue;
+                int idx = entry.getValue();
+                blockMap.put(block, idx);
+            }
+
+            return blockMap;
+        }
+
+        public static Map<Item, Integer> getInventoryItemCounts(Inventory inventory) {
+            Map<Item, Integer> counts = new HashMap<>();
+            for (int i = 0; i < inventory.getContainerSize(); i++) {
+                ItemStack stack = inventory.getItem(i);
+                if (stack.isEmpty()) continue;
+                counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            }
+            return counts;
+        }
+
+        public static Map<Block, Integer> getInventoryBlockCounts(Inventory inventory) {
+            Map<Block, Integer> counts = new HashMap<>();
+            getInventoryItemCounts(inventory).forEach((item, count) -> {
+                Block block = Block.byItem(item);
+                if (block != Blocks.AIR) counts.merge(block, count, Integer::sum);
+            });
+            return counts;
         }
 
     }

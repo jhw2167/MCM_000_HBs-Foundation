@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -74,6 +75,11 @@ public class MessagerClient implements IMessager {
 
     // List to track active bottom screen messages
     private final Queue<BottomScreenMessage> bottomScreenMessages = new LinkedBlockingDeque<>();
+    private final Queue<BottomScreenMessage> bottomHeadsUpMessages = new LinkedBlockingDeque<>();
+    private static final int ACTION_HINT_BOTTOM_OFFSET = 52;
+    private static final int HEADS_UP_BOTTOM_OFFSET = 32;
+    private static final int DEFAULT_TEXT_COLOR = 0xFFFFFF;
+    private static final int DEFAULT_DURATION_MS = 5000;
     
     /**
      * Sends a message to the chat console for all players
@@ -104,7 +110,13 @@ public class MessagerClient implements IMessager {
      */
     @Override
     public void sendBottomHeadsUp(Player player, String message) {
-        bottomScreenHint(message, 0xFFFFFF); // White text
+        sendBottomHeadsUp(player, message, null);
+    }
+
+    @Override
+    public void sendBottomHeadsUp(Player player, String message, DyeColor color) {
+        int textColor = (color == null) ? DEFAULT_TEXT_COLOR : color.getTextColor();
+        addMessage(bottomHeadsUpMessages, message, textColor, DEFAULT_DURATION_MS);
     }
     
     /**
@@ -175,20 +187,20 @@ public class MessagerClient implements IMessager {
      * General method to send a hint message to the bottom center of the player's screen
      */
     private void bottomScreenHint(String message, int textColor, int durationMs) {
+        addMessage(bottomScreenMessages, message, textColor, durationMs);
+    }
+
+    private void addMessage(Queue<BottomScreenMessage> queue, String message, int textColor, int durationMs) {
         if (message == null || message.isEmpty()) return;
-        
-        // Remove any existing messages with the same text to avoid duplicates
-        bottomScreenMessages.removeIf(msg -> msg.text.equals(message));
-        
-        // Add new message
-        bottomScreenMessages.add(new BottomScreenMessage(message, textColor, durationMs));
+        queue.removeIf(msg -> msg.text.equals(message));
+        queue.add(new BottomScreenMessage(message, textColor, durationMs));
     }
     
     /**
      * Called during GUI rendering to draw active messages
      */
     private void onGuiDraw(GuiDrawEvent.Post event) {
-        if (bottomScreenMessages.isEmpty()) return;
+        if (bottomScreenMessages.isEmpty() && bottomHeadsUpMessages.isEmpty()) return;
         
         Minecraft mc = Minecraft.getInstance();
         //if (mc.screen != null) return; // Don't render when GUI is open
@@ -198,9 +210,13 @@ public class MessagerClient implements IMessager {
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
 
-        
-        // Update and render bottom screen messages
-        Iterator<BottomScreenMessage> iterator = bottomScreenMessages.iterator();
+        renderMessages(guiGraphics, font, screenWidth, screenHeight, bottomScreenMessages, ACTION_HINT_BOTTOM_OFFSET);
+        renderMessages(guiGraphics, font, screenWidth, screenHeight, bottomHeadsUpMessages, HEADS_UP_BOTTOM_OFFSET);
+    }
+
+    private void renderMessages(GuiGraphics guiGraphics, Font font, int screenWidth, int screenHeight, Queue<BottomScreenMessage> queue, int bottomOffset) {
+        if (queue.isEmpty()) return;
+        Iterator<BottomScreenMessage> iterator = queue.iterator();
         int yOffset = 0;
         
         while (iterator.hasNext()) {
@@ -216,7 +232,7 @@ public class MessagerClient implements IMessager {
             int color = (int)(alpha * 255) << 24 | (message.textColor & 0xFFFFFF);
             int outlineColor = (int)(alpha * 255) << 24 | 0x000000;
 
-            int y = screenHeight - 72 - yOffset;
+            int y = screenHeight - bottomOffset - yOffset;
             for (int i = message.lines.size() - 1; i >= 0; i--) {
                 List<Object> line = message.lines.get(i);
                 int x = (screenWidth - getWidth(font, line)) / 2;

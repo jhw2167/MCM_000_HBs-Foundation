@@ -274,11 +274,10 @@ public class ManagedChunkUtility {
 
     //*
     void cullLevelChunks(ServerTickEvent event) {
-        if (cullLevelChunksThread != null) {
-            cullLevelChunksThread.interrupt();
-        }
-        //cullLevelChunksThread = new Thread(this::cullLevelChunks);
-        //cullLevelChunksThread.start();
+        if (cullLevelChunksThread != null && cullLevelChunksThread.isAlive()) return;
+        cullLevelChunksThread = new Thread(this::cullLevelChunks, "HBFoundation-CullLevelChunks");
+        cullLevelChunksThread.setDaemon(true);
+        cullLevelChunksThread.start();
     }
 
     /**

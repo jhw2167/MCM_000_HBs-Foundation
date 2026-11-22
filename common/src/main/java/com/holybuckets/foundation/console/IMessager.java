@@ -2,6 +2,7 @@ package com.holybuckets.foundation.console;
 
 import com.holybuckets.foundation.CommonClass;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 
 /**
  * Interface for messaging functionality across server and client sides
@@ -32,6 +33,8 @@ public interface IMessager {
      * @param message The message to display
      */
     void sendBottomHeadsUp(Player player, String message);
+
+    void sendBottomHeadsUp(Player player, String message, DyeColor color);
     
     /**
      * Sends corner hint message to the player on the top right corner of their screen

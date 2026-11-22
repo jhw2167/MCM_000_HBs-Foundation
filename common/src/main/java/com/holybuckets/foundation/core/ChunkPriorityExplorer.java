@@ -29,7 +29,7 @@ public class ChunkPriorityExplorer {
 
     public static final String CLASS_ID = "044";
 
-    public static final int SEARCH_RADIUS = 12800;
+    public static final int SEARCH_RADIUS = 8000;
     public static final int HORIZONTAL_STEP = 64;
     public static final int VERTICAL_STEP = 64;
     public static final int STRUCTURE_SEARCH_RINGS = 32;
@@ -182,6 +182,7 @@ public class ChunkPriorityExplorer {
 
     private static void on600Ticks(ServerTickEvent event) {
         if(++count % INTERVAL != 0) return;
+        if(!ChunkExplorerManager.isExploreAllowed()) return;
         explorers.get(GeneralConfig.OVERWORLD).handleOnTick();
     }
 

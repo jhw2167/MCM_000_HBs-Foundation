@@ -122,6 +122,17 @@ public class ConcurrentLinkedSet<T> implements Set<T> {
         return false;
     }
 
+    public T poll() {
+        synchronized (header) {
+            Node<T> first = header.next;
+            if (first == header) return null;
+            if (!map.remove(first.element, first)) return null;
+            first.prev.next = first.next;
+            first.next.prev = first.prev;
+            return first.element;
+        }
+    }
+
     @Override
     public boolean containsAll(Collection<?> c) {
         return map.keySet().containsAll(c);

@@ -3,6 +3,7 @@ package com.holybuckets.foundation.config;
 import com.holybuckets.foundation.HBUtil;
 import com.holybuckets.foundation.config.model.EssenceDataJsonConfig;
 import com.holybuckets.foundation.core.EssenceType;
+import com.holybuckets.foundation.enchantment.PotencyEnchantment;
 import com.holybuckets.foundation.event.EventRegistrar;
 import net.blay09.mods.balm.api.event.EventPriority;
 import net.blay09.mods.balm.api.event.server.ServerStartingEvent;
@@ -48,6 +49,15 @@ public class ModConfig {
         registrar.registerOnBeforeServerStarted(ModConfig::onBeforeServerStarted, EventPriority.Lowest);
         registrar.registerOnServerStopped(ModConfig::onServerStopped, EventPriority.Lowest);
     }
+    public int getHungerPointsPerHealthPoint() {
+        return Math.max(1, PerformanceImpactConfig.getActive().healingPowder.hungerPointsPerHealthPoint);
+    }
+
+    public int getMaxHealingPotency() {
+        int max = PerformanceImpactConfig.getActive().healingPowder.maxHealingPotency;
+        return Math.max(1, Math.min(max, PotencyEnchantment.MAX_LEVEL));
+    }
+
     private void onServerStopped() {
         INSTANCE = null;
     }

@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hbs_foundation:item/healing_potion_1"
+  },
+  "overrides": [
+    { "predicate": { "custom_model_data": 2 }, "model": "hbs_foundation:item/healing_potion_2" },
+    { "predicate": { "custom_model_data": 3 }, "model": "hbs_foundation:item/healing_potion_3" },
+    { "predicate": { "custom_model_data": 4 }, "model": "hbs_foundation:item/healing_potion_4" },
+    { "predicate": { "custom_model_data": 5 }, "model": "hbs_foundation:item/healing_potion_5" },
+    { "predicate": { "custom_model_data": 6 }, "model": "hbs_foundation:item/healing_potion_6" },
+    { "predicate": { "custom_model_data": 7 }, "model": "hbs_foundation:item/healing_potion_7" },
+    { "predicate": { "custom_model_data": 8 }, "model": "hbs_foundation:item/healing_potion_8" },
+    { "predicate": { "custom_model_data": 9 }, "model": "hbs_foundation:item/healing_potion_9" },
+    { "predicate": { "custom_model_data": 10 }, "model": "hbs_foundation:item/healing_potion_10" }
+  ]
+}

@@ -10,6 +10,7 @@ public class PerformanceImpactConfigData implements BalmConfigData {
     public CPerformanceImpactConfig performanceImpactConfig = new CPerformanceImpactConfig();
     public ConfigFiles configFiles = new ConfigFiles();
     public CFeatures features = new CFeatures();
+    public CHealingPowder healingPowder = new CHealingPowder();
 
     public static class CFeatures {
 
@@ -31,6 +32,15 @@ public class PerformanceImpactConfigData implements BalmConfigData {
 
         @Comment("Skips background chunk loading while the server's average tick time is above this many milliseconds. A healthy server tick is 50ms or less. Raise it to let the explorer keep working on a busy server, lower it to make the explorer yield sooner. Takes integer value in milliseconds")
         public int chunkExploreMaxAllowedTickSize = 45;
+    }
+
+    public static class CHealingPowder {
+
+        @Comment("Hunger points of food needed for each health point (half heart) of Potency on Healing Powder; fractions round randomly")
+        public int hungerPointsPerHealthPoint = 4;
+
+        @Comment("Highest Potency a Healing Powder or Healing Potion can reach, at most 20")
+        public int maxHealingPotency = 20;
     }
 
     public static class ConfigFiles {

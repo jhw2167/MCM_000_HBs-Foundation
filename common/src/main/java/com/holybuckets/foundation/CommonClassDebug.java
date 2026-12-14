@@ -133,11 +133,6 @@ public class CommonClassDebug {
         ItemStack result = new ItemStack(bottle.getItem());
         PotionUtils.setPotion(result, nutrition <= 2 ? Potions.HEALING : Potions.STRONG_HEALING);
         event.setResultItem(result);
-
-        if (event.isBrew()) {
-            LoggerBase.logInfo(null, "BREWING_UPDATE", "Brewed slot " + event.getBottleSlot()
-                + " from " + ingredient.getItem().getDescriptionId() + " (nutrition " + nutrition + ")");
-        }
     }
 
     private static void onRightClickInteraction(PlayerInteractEvent.RightClickInteraction event) {

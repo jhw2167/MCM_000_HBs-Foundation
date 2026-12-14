@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "hbs_foundation:enchanted_essence"
+    },
+    {
+      "tag": "hbs_foundation:food"
+    },
+    {
+      "tag": "hbs_foundation:food"
+    },
+    {
+      "tag": "hbs_foundation:food"
+    }
+  ],
+  "result": {
+    "item": "hbs_foundation:healing_powder",
+    "count": 1
+  }
+}

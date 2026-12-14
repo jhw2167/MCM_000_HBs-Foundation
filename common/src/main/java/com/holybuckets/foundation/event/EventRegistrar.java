@@ -32,9 +32,7 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
-import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
 import javax.annotation.Nullable;
@@ -622,8 +620,8 @@ public class EventRegistrar {
     }
 
     /**
-     * Registers a brewing override. The first registered key that matches the ingredient and bottle
-     * of a slot handles it. A null key matches every slot, so prefer a specific key.
+     * Registers a brewing override. Matching keys run in registration order until one sets a result
+     * for the slot. A null key matches every slot, so prefer a specific key.
      */
     public void registerOnBrewingUpdate(@Nullable BrewingUpdateEvent eventKey, Consumer<BrewingUpdateEvent> function) {
         registerOnBrewingUpdate(eventKey, function, EventPriority.Normal);
@@ -909,31 +907,25 @@ public class EventRegistrar {
 
                 if (registeredEvent == null || registeredEvent.equals(event)) {
                     tryEvent(consumer, event);
-                    break; // Only execute the first matching handler
+                    if (event.hasResult()) break;
                 }
             }
         }
     }
 
-    /**
-     * Fires a BrewingUpdateEvent for each non-empty bottle slot.
-     * @return per bottle slot event, null where the slot is empty or no handler set a result
-     */
-    public BrewingUpdateEvent[] fireBrewingUpdates(BrewingUpdateEvent.Phase phase, @Nullable Level level, @Nullable BlockPos pos,
-                                                   @Nullable BrewingStandBlockEntity blockEntity, NonNullList<ItemStack> slots)
-    {
-        BrewingUpdateEvent[] results = new BrewingUpdateEvent[BrewingUpdateEvent.BOTTLE_SLOT_COUNT];
-        if (!hasBrewingHandlers() || slots == null || slots.size() <= BrewingUpdateEvent.INGREDIENT_SLOT) return results;
-        if (slots.get(BrewingUpdateEvent.INGREDIENT_SLOT).isEmpty()) return results;
+    private NonNullList<ItemStack> brewingSlots;
 
-        for (int i = 0; i < BrewingUpdateEvent.BOTTLE_SLOT_COUNT; i++)
-        {
-            if (slots.get(i).isEmpty()) continue;
-            BrewingUpdateEvent event = new BrewingUpdateEvent(phase, level, pos, blockEntity, slots, i);
-            onBrewingUpdate(event);
-            if (event.hasResult()) results[i] = event;
-        }
-        return results;
+    public void beginBrewing(NonNullList<ItemStack> slots) { this.brewingSlots = slots; }
+
+    public void endBrewing() { this.brewingSlots = null; }
+
+    @Nullable
+    public ItemStack fireBrewingUpdate(ItemStack bottle, ItemStack ingredient)
+    {
+        if (!hasBrewingHandlers() || bottle == null || bottle.isEmpty() || ingredient == null || ingredient.isEmpty()) return null;
+        BrewingUpdateEvent event = BrewingUpdateEvent.live(bottle, ingredient, brewingSlots);
+        onBrewingUpdate(event);
+        return event.hasResult() ? event.getResultItem().copy() : null;
     }
 
     /** True if any registered brewing key explicitly accepts this stack as an ingredient */

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hbs_foundation:item/healing_potion_10"
+  }
+}

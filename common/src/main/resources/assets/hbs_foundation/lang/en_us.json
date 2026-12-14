@@ -25,5 +25,22 @@
 
   "effect.hbs_foundation.builders_flight": "Builder's Flight",
   "effect.hbs_foundation.builders_flight.desc": "Grants Creative Flight until taking damage today. Once lost, you must sleep in a bed to regain flight",
-  "effect.hbs_foundation.builders_flight.desc_lost": "Builder's Flight lost!"
+  "effect.hbs_foundation.builders_flight.desc_lost": "Builder's Flight lost!",
+
+  "item.hbs_foundation.healing_powder": "Healing Powder",
+  "entity.hbs_foundation.healing_powder": "Healing Powder",
+  "item.hbs_foundation.healing_powder.desc": "A powder with healing properties. Can be thrown to create a cloud which restores health slowly or brewed into a fast-acting mixture",
+  "item.hbs_foundation.healing_potion": "Pure heart Potion",
+  "item.hbs_foundation.healing_potion.desc": "Restores player hearts quickly when used. Hold a potion in each hand and right click to balance Potency from different potions",
+  "enchantment.hbs_foundation.potency": "Potency",
+  "enchantment.level.11": "XI",
+  "enchantment.level.12": "XII",
+  "enchantment.level.13": "XIII",
+  "enchantment.level.14": "XIV",
+  "enchantment.level.15": "XV",
+  "enchantment.level.16": "XVI",
+  "enchantment.level.17": "XVII",
+  "enchantment.level.18": "XVIII",
+  "enchantment.level.19": "XIX",
+  "enchantment.level.20": "XX"
 }

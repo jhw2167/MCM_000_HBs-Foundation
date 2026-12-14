@@ -10,11 +10,16 @@ import net.minecraft.world.item.enchantment.Enchantment;
 public class ModEnchantments {
 
     public static DeferredObject<Enchantment> ESSENCE;
+    public static DeferredObject<Enchantment> POTENCY;
 
     public static void register() {
         ESSENCE = Balm.getRegistries().register( BuiltInRegistries.ENCHANTMENT,
             id -> new EssenceEnchantment(),
             id("essence")
+        );
+        POTENCY = Balm.getRegistries().register( BuiltInRegistries.ENCHANTMENT,
+            id -> new PotencyEnchantment(),
+            id("potency")
         );
     }
 

@@ -9,13 +9,14 @@ import com.holybuckets.foundation.config.PerformanceImpactConfig;
 import com.holybuckets.foundation.console.Messager;
 import com.holybuckets.foundation.core.*;
 import com.holybuckets.foundation.enchantment.ModEnchantments;
+import com.holybuckets.foundation.entity.ModEntities;
 import com.holybuckets.foundation.event.BalmEventRegister;
 import com.holybuckets.foundation.event.EventRegistrar;
+import com.holybuckets.foundation.item.HealingPotionItem;
 import com.holybuckets.foundation.item.ModItems;
 import com.holybuckets.foundation.model.ManagedChunk;
 import com.holybuckets.foundation.networking.*;
 import com.holybuckets.foundation.player.ManagedPlayer;
-import com.holybuckets.foundation.sample.SamplePlayerData;
 import com.holybuckets.foundation.structure.StructureManager;
 import com.holybuckets.foundation.util.ModContext;
 import net.blay09.mods.balm.api.Balm;
@@ -38,6 +39,7 @@ public class FoundationInitializers {
 
         initBlocks();
         initItems();
+        initEntities();
         ModEnchantments.register();
     }
 
@@ -57,6 +59,7 @@ public class FoundationInitializers {
         ModConfig.init(EventRegistrar.getInstance());
 
         ModItems.commonInitialize(Balm.getItems());
+        com.holybuckets.foundation.recipe.ModRecipes.initialize(Balm.getRecipes());
         com.holybuckets.foundation.effect.ModEffects.register();
     }
 
@@ -84,6 +87,9 @@ public class FoundationInitializers {
         EssenceCauldronManager.init(reg);
         CustomRecipes.init(EventRegistrar.getInstance());
         com.holybuckets.foundation.core.MovingWaypoint.init(reg);
+        HealingAlchemy.init(reg);
+        HealingCloud.init(reg);
+        HealingPotionItem.init(reg);
     }
 
     private static void initCommands()
@@ -106,6 +112,10 @@ public class FoundationInitializers {
 
     private static void initItems() {
         ModItems.initialize(Balm.getItems());
+    }
+
+    private static void initEntities() {
+        ModEntities.initialize(Balm.getEntities());
     }
 
     public static ResourceLocation id(String location) {

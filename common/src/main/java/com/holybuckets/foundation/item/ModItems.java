@@ -18,6 +18,8 @@ public class ModItems {
     public static Item emptyBlockItem;
     public static DeferredObject<Item> enchantedEssence;
     public static DeferredObject<Item> waypointStick;
+    public static DeferredObject<Item> healingPowder;
+    public static DeferredObject<Item> healingPotion;
 
     public static void commonInitialize(BalmItems items)
     {
@@ -29,12 +31,16 @@ public class ModItems {
     public static void initialize(BalmItems items)
     {
         waypointStick = items.registerItem(rl -> new WaypointStick(), id("waypoint_stick"), null);
+        healingPowder = items.registerItem(rl -> new HealingPowderItem(items.itemProperties().stacksTo(64)), id("healing_powder"), null);
+        healingPotion = items.registerItem(rl -> new HealingPotionItem(items.itemProperties().stacksTo(64)), id("healing_potion"), null);
 
         creativeModeTab = items.registerCreativeModeTab(
             () -> new ItemStack( ModBlocks.stoneBrickBlockEntity.get().asItem() ), FOUNDATIONS_TAB);
         FoundationCreativeTab.register(Constants.MOD_ID, FoundationCreativeTab.FOUNDATION_ORDER, () -> new ItemLike[]{
             ModItems.enchantedEssence.get(),
-            ModItems.waypointStick.get()
+            ModItems.waypointStick.get(),
+            ModItems.healingPowder.get(),
+            ModItems.healingPotion.get()
         });
         items.addToCreativeModeTab(FOUNDATIONS_TAB, FoundationCreativeTab::collectItems);
 

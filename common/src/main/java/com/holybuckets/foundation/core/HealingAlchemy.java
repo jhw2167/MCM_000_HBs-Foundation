@@ -7,16 +7,21 @@ import com.holybuckets.foundation.item.ModItems;
 import com.holybuckets.foundation.HBUtil;
 import com.holybuckets.foundation.event.EventRegistrar;
 import com.holybuckets.foundation.event.custom.BrewingUpdateEvent;
-import com.holybuckets.foundation.event.custom.PlayerCraftedEvent;
 import com.holybuckets.foundation.event.custom.PlayerInteractEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
+import com.mojang.datafixers.util.Pair;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SuspiciousStewItem;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 
@@ -34,7 +39,6 @@ public class HealingAlchemy {
     private static final Random RANDOM = new Random();
 
     public static void init(EventRegistrar registrar) {
-        registrar.registerOnPlayerCrafted(() -> ModItems.healingPowder.get(), HealingAlchemy::onHealingPowderCrafted);
         registrar.registerOnBrewingUpdate(new BrewingUpdateEvent.PredicateDriven(HealingAlchemy::isHealingPowder,
             HealingAlchemy::isHealingBase), HealingAlchemy::onBrewHealingBase);
         registrar.registerOnBrewingUpdate(new BrewingUpdateEvent.PredicateDriven(HealingAlchemy::isHealingPowder,
@@ -115,29 +119,25 @@ public class HealingAlchemy {
 
     //** CRAFTING
 
-    private static void onHealingPowderCrafted(PlayerCraftedEvent event)
+    public static boolean isHealingFood(ItemStack stack)
     {
-        CraftingContainer grid = event.getCraftSlots();
-        int totalHunger = 0;
-        for (int i = 0; i < grid.getContainerSize(); i++)
-        {
-            ItemStack stack = grid.getItem(i);
-            FoodProperties food = stack.isEmpty() ? null : stack.getItem().getFoodProperties();
-            if (food == null) continue;
-            totalHunger += food.getNutrition();
-        }
-        if (totalHunger <= 0) return;
+        if (stack == null || stack.isEmpty()) return false;
+        Item item = stack.getItem();
+        if (!item.isEdible() || item instanceof SuspiciousStewItem) return false;
 
-        ModConfig config = ModConfig.getInstance();
-        ItemStack powder = event.getCraftedItem();
-        float health = (float) totalHunger / config.getHungerPointsPerHealthPoint();
-        int potency = clampPotency(round(health, powder.hashCode()));
-        if (potency > 0) setPotency(powder, potency);
+        FoodProperties food = item.getFoodProperties();
+        if (food == null || food.getNutrition() <= 0) return false;
+
+        for (Pair<MobEffectInstance, Float> effect : food.getEffects()) {
+            MobEffect type = effect.getFirst().getEffect();
+            if (type.getCategory() == MobEffectCategory.HARMFUL && type != MobEffects.HUNGER) return false;
+        }
+        return true;
     }
 
-    private static int round(float value, long salt) {
-        if(new Random(salt).nextFloat() < 0.5f) return (int) Math.floor(value);
-        return (int) Math.ceil(value);
+    public static int foodPotency(int totalNutrition, long seed) {
+        float health = (float) totalNutrition / ModConfig.getInstance().getHungerPointsPerHealthPoint();
+        return clampPotency(roundRandomly(health, new Random(seed)));
     }
 
 
@@ -187,7 +187,11 @@ public class HealingAlchemy {
     }
 
     private static int roundRandomly(float value) {
+        return roundRandomly(value, RANDOM);
+    }
+
+    private static int roundRandomly(float value, Random random) {
         int floor = (int) Math.floor(value);
-        return (RANDOM.nextFloat() < value - floor) ? floor + 1 : floor;
+        return (random.nextFloat() < value - floor) ? floor + 1 : floor;
     }
 }

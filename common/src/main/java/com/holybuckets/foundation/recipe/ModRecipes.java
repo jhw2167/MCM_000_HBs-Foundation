@@ -10,10 +10,13 @@ import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 public class ModRecipes {
 
     public static DeferredObject<RecipeSerializer<HealingMixtureRecipe>> healingMixture;
+    public static DeferredObject<RecipeSerializer<HealingPowderRecipe>> healingPowder;
 
     public static void initialize(BalmRecipes recipes) {
         healingMixture = recipes.registerRecipeSerializer(
             () -> new SimpleCraftingRecipeSerializer<>(HealingMixtureRecipe::new), id("healing_mixture"));
+        healingPowder = recipes.registerRecipeSerializer(
+            () -> new SimpleCraftingRecipeSerializer<>(HealingPowderRecipe::new), id("healing_powder"));
     }
 
     private static ResourceLocation id(String name) {

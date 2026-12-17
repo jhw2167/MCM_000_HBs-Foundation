@@ -13,7 +13,8 @@
         "InventoryMenuMixin",
         "ResultSlotMixin",
         "ItemEntityMixin",
-        "MixinIOWorker"
+        "MixinIOWorker",
+        "StructurePlacementAccessor"
     ],
     "client": [
         "LevelRendererMixin",

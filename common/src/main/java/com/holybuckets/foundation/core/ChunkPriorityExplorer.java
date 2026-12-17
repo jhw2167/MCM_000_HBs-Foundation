@@ -6,8 +6,10 @@ import com.holybuckets.foundation.LoggerBase;
 import com.holybuckets.foundation.event.EventRegistrar;
 import com.holybuckets.foundation.event.custom.ServerTickEvent;
 import com.holybuckets.foundation.event.custom.TickType;
+import com.holybuckets.foundation.mixin.StructurePlacementAccessor;
 import com.mojang.datafixers.util.Pair;
 import net.blay09.mods.balm.api.event.LevelLoadingEvent;
+import net.blay09.mods.balm.api.event.server.ServerStartedEvent;
 import net.blay09.mods.balm.api.event.server.ServerStartingEvent;
 import net.blay09.mods.balm.api.event.server.ServerStoppedEvent;
 import net.minecraft.core.BlockPos;
@@ -19,8 +21,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -33,6 +37,8 @@ public class ChunkPriorityExplorer {
     public static final int HORIZONTAL_STEP = 64;
     public static final int VERTICAL_STEP = 64;
     public static final int STRUCTURE_SEARCH_RINGS = 32;
+    public static final int STRUCTURE_RESET_CHUNKS = 500;
+    public static final float MIN_STRUCTURE_FREQUENCY = 0.05f;
     public static final float REFRESH_THRESHOLD = 0.5f;
 
     private static final Map<Level, ChunkPriorityExplorer> explorers = new HashMap<>();
@@ -41,7 +47,7 @@ public class ChunkPriorityExplorer {
     private final Set<Holder<Biome>> levelBiomes;
     private final Map<Holder<Biome>, ChunkPos> distantBiomes = new HashMap<>();
     private final int biomeRefreshSize;
-    private final int structureRefreshSize;
+    private int structureRefreshSize = 1;
 
     private final Set<Holder<Structure>> levelStructures = new HashSet<>();
     private final Map<Holder<Structure>, ChunkPos> distantStructures = new HashMap<>();
@@ -54,13 +60,33 @@ public class ChunkPriorityExplorer {
         this.level = level;
         this.levelBiomes = new HashSet<>(level.getChunkSource().getGenerator().getBiomeSource().possibleBiomes());
         this.biomeRefreshSize = Math.max(1, (int) (levelBiomes.size() * REFRESH_THRESHOLD));
+    }
 
-        for (Holder<StructureSet> set : level.getChunkSource().getGeneratorState().possibleStructureSets()) {
+    private void loadLevelStructures()
+    {
+        levelStructures.clear();
+        Set<Holder<Structure>> skipped = new HashSet<>();
+        ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
+
+        for (Holder<StructureSet> set : state.possibleStructureSets()) {
             for (StructureSet.StructureSelectionEntry entry : set.value().structures()) {
-                levelStructures.add(  entry.structure() );
+                Holder<Structure> structure = entry.structure();
+                if (isSearchable(state, structure)) levelStructures.add(structure);
+                else skipped.add(structure);
             }
         }
         this.structureRefreshSize = Math.max(1, (int) (levelStructures.size() * REFRESH_THRESHOLD));
+
+        LoggerBase.logInfo(null, "044004", "Tracking " + levelStructures.size() + " structures for level: "
+            + level.dimension().location() + ", skipped " + skipped.size() + ": "
+            + skipped.stream().map(s -> HBUtil.LevelUtil.toStructureResourceLocation(s.value())).toList());
+    }
+
+    private static boolean isSearchable(ChunkGeneratorStructureState state, Holder<Structure> structure) {
+        for (StructurePlacement placement : state.getPlacementsForStructure(structure)) {
+            if (((StructurePlacementAccessor) placement).getStructureFrequency() >= MIN_STRUCTURE_FREQUENCY) return true;
+        }
+        return false;
     }
 
 
@@ -134,8 +160,9 @@ public class ChunkPriorityExplorer {
          + found.getSecond().unwrapKey() + " at " + chunkPos);
 
 
-        if (distantBiomes.size() >= structureRefreshSize)
-            refreshBiomeList();
+        boolean tooFar = HBUtil.ChunkUtil.chunkDist(new ChunkPos(origin), chunkPos) >= STRUCTURE_RESET_CHUNKS;
+        if (tooFar || distantStructures.size() >= structureRefreshSize)
+            refreshStructureList();
     }
 
     private HolderSet.Direct<Structure> nextUnexploredStructures() {
@@ -161,6 +188,7 @@ public class ChunkPriorityExplorer {
 
     private void shutdown() {
         distantBiomes.clear();
+        levelStructures.clear();
         distantStructures.clear();
         missingStructures.clear();
     }
@@ -170,7 +198,8 @@ public class ChunkPriorityExplorer {
     }
 
     public static void init(EventRegistrar reg) {
-        reg.registerOnBeforeServerStarted(ChunkPriorityExplorer::onServerStart);
+        reg.registerOnBeforeServerStarted(ChunkPriorityExplorer::onBeforeServerStart);
+        reg.registerOnServerStarted(ChunkPriorityExplorer::onServerStart);
         reg.registerOnLevelLoad(ChunkPriorityExplorer::onLevelLoad);
         reg.registerOnLevelUnload(ChunkPriorityExplorer::onLevelUnload);
         reg.registerOnServerStopped(ChunkPriorityExplorer::onServerStopped);
@@ -186,8 +215,12 @@ public class ChunkPriorityExplorer {
         explorers.get(GeneralConfig.OVERWORLD).handleOnTick();
     }
 
-    private static void onServerStart(ServerStartingEvent event) {
+    private static void onBeforeServerStart(ServerStartingEvent event) {
         shutdownAll();
+    }
+
+    private static void onServerStart(ServerStartedEvent event) {
+        explorers.values().forEach(ChunkPriorityExplorer::loadLevelStructures);
     }
 
     private static void onLevelLoad(LevelLoadingEvent.Load event) {

@@ -26,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
@@ -45,6 +46,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import static com.holybuckets.foundation.event.custom.ServerTickEvent.DailyTickEvent;
 
@@ -785,7 +787,10 @@ public class EventRegistrar {
     {
         GeneralConfig config = GENERAL_CONFIG;
         int totalSleeps = config.getTotalSleeps(level)+1;
-        WakeUpAllPlayersEvent event = new WakeUpAllPlayersEvent(level, totalSleeps);
+        Set<ServerPlayer> sleepingPlayers = level.players().stream()
+            .filter(LivingEntity::isSleeping)
+            .collect(Collectors.toSet());
+        WakeUpAllPlayersEvent event = new WakeUpAllPlayersEvent(level, totalSleeps, sleepingPlayers);
         GeneralConfig.fireEvent(WakeUpAllPlayersEvent.class, event);
         ON_WAKE_UP_ALL_PLAYERS.forEach(consumer -> tryEvent(consumer, event));
 

@@ -79,6 +79,11 @@ public class StructureInfo {
         return structureConcept;
     }
 
+    public String getStructureConceptName() {
+        if (structureConcept == null) return null;
+        return WordUtils.capitalizeFully(structureConcept.replace("_", " "));
+    }
+
     public void setStructureConcept(String structureConcept) {
         this.structureConcept = structureConcept;
     }

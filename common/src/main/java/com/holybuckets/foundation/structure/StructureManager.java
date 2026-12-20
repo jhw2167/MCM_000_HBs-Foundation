@@ -33,6 +33,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
@@ -359,6 +360,30 @@ public class StructureManager {
         }
     }
 
+    public static boolean structureUpgraded(Level level, Collection<BoundingBox> areas, String concept, int newStage)
+    {
+        if (level == null || areas == null || areas.isEmpty() || concept == null) return false;
+        ResourceLocation[] stages = structureConceptStages.get(concept);
+        StructureManager manager = managers.get(level);
+        if (stages == null || manager == null) return false;
+
+        boolean found = false;
+        for (ResourceLocation loc : stages) {
+            if (loc == null) continue;
+            Set<BlockPos> positions = manager.structuresByType.get(loc);
+            if (positions == null) continue;
+            for (BlockPos pos : positions) {
+                if (areas.stream().noneMatch(box -> box.isInside(pos))) continue;
+                StructureInfo info = manager.structures.get(pos);
+                if (info == null) continue;
+                info.setStructureConcept(concept);
+                info.setAsUpgradableStructure(newStage, stages);
+                found = true;
+            }
+        }
+        return found;
+    }
+
     /**
      * Registers all structure concepts from Structures Over Time mod
      * so our StructureAPI can track structures that have upgraded
@@ -399,7 +424,9 @@ public class StructureManager {
 
         info.setStructureConcept(concept);
         ResourceLocation[] stages = structureConceptStages.get(concept);
-        if (stages != null) info.setStructureStages(stages);
+        if (stages == null) return;
+        info.setStructureStages(stages);
+        if (info.getCurrentStage() < 0) info.setCurrentStage(Arrays.asList(stages).indexOf(info.getStructureLocation()));
     }
 
     //** EVENT HANDLERS
@@ -865,7 +892,12 @@ public class StructureManager {
             StructureManager sm = StructureManager.get(player.level());
             ResourceLocation structureLocation = info.getStructureLocation();
             if(structureLocation != null) {
-                if(sm.structures.containsKey(info.origin)) continue;
+                StructureInfo existing = sm.structures.get(info.origin);
+                if(existing != null) {
+                    existing.setStructureConcept(info.getStructureConcept());
+                    existing.setCurrentStage(info.getCurrentStage());
+                    continue;
+                }
                 sm.structures.put(info.origin, info);
                 sm.structuresByType.computeIfAbsent(structureLocation, k -> ConcurrentHashMap.newKeySet()).add(info.origin);
                 IManagedPlayer playerStructureData = getStructureData(player);

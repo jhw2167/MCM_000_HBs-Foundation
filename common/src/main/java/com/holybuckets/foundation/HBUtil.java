@@ -20,6 +20,7 @@ import net.blay09.mods.balm.api.event.EventPriority;
 import net.blay09.mods.balm.api.event.PlayerLoginEvent;
 import net.blay09.mods.balm.api.event.server.ServerStartedEvent;
 import net.blay09.mods.balm.api.event.server.ServerStartingEvent;
+import net.blay09.mods.balm.api.event.server.ServerStoppedEvent;
 import net.blay09.mods.balm.api.network.BalmNetworking;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,6 +28,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceKey;
@@ -45,6 +47,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ShearsItem;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ChunkPos;
@@ -82,6 +87,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.stream.Collectors;
 
@@ -547,6 +553,26 @@ public class HBUtil {
             Map<Enchantment, Integer> enchants = new HashMap<>(EnchantmentHelper.getEnchantments(stack));
             enchants.put(enchant, level);
             EnchantmentHelper.setEnchantments(enchants, stack);
+        }
+
+        public static boolean isTool(Item item) {
+            return item instanceof TieredItem || item instanceof ShearsItem || item instanceof TridentItem;
+        }
+
+        public static boolean isTool(ItemStack stack) {
+            return stack != null && !stack.isEmpty() && isTool(stack.getItem());
+        }
+
+        public static void setItemName(ItemStack stack, Component name) {
+            if (stack == null || stack.isEmpty() || name == null) return;
+            stack.setHoverName(Component.empty().withStyle(style -> style.withItalic(false)).append(name));
+        }
+
+        public static void setItemLore(ItemStack stack, List<Component> lore) {
+            if (stack == null || stack.isEmpty() || lore == null) return;
+            ListTag lines = new ListTag();
+            lore.forEach(line -> lines.add(StringTag.valueOf(Component.Serializer.toJson(line))));
+            stack.getOrCreateTagElement(ItemStack.TAG_DISPLAY).put(ItemStack.TAG_LORE, lines);
         }
 
     }
@@ -1833,7 +1859,12 @@ public class HBUtil {
         private static MinecraftServer server;
 
         private static final Queue<Runnable> PENDING_TASKS = new LinkedBlockingQueue<>();
-        public static final ThreadPoolExecutor POOL = new ThreadPoolExecutor(1, 1, 60L, java.util.concurrent.TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>());
+        private static final ThreadFactory THREAD_FACTORY = runnable -> {
+            Thread thread = new Thread(runnable, "HBs-NetworkUtil");
+            thread.setDaemon(true);
+            return thread;
+        };
+        public static volatile ThreadPoolExecutor POOL;
 
         //** SERVER TO CLIENT
 
@@ -1856,8 +1887,20 @@ public class HBUtil {
         }
 
         public static void init(EventRegistrar reg) {
+            reg.registerOnBeforeServerStarted(NetworkUtil::onBeforeServerStart, EventPriority.Highest);
             reg.registerOnServerStarted(NetworkUtil::onServerStart);
+            reg.registerOnServerStopped(NetworkUtil::onServerStop, EventPriority.Lowest);
             reg.registerOnPlayerLogin(NetworkUtil::onPlayerLoginEvent);
+        }
+
+        private static void onBeforeServerStart(ServerStartingEvent event) {
+            // Discards sends submitted after shutdown so late saves on server stop do not throw
+            POOL = new ThreadPoolExecutor(1, 1, 60L, java.util.concurrent.TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(), THREAD_FACTORY, new ThreadPoolExecutor.DiscardPolicy());
+        }
+
+        private static void onServerStop(ServerStoppedEvent event) {
+            if( POOL != null ) POOL.shutdown();
         }
 
         private static void onServerStart(ServerStartedEvent event) {

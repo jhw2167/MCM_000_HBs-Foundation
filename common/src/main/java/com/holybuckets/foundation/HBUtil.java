@@ -1491,6 +1491,63 @@ public class HBUtil {
             return ids;
         }
 
+        public static Set<ChunkPos> getLocalAreaChunks(ChunkPos center, int radius) {
+            return new HashSet<>(getLocalChunkPos(center, radius));
+        }
+
+        public static Set<ChunkPos> getLocalAreaChunks(Collection<ChunkPos> centers, int radius) {
+            Set<ChunkPos> area = new HashSet<>();
+            for (ChunkPos center : centers) {
+                area.addAll(getLocalChunkPos(center, radius));
+            }
+            return area;
+        }
+
+        public static List<ChunkPos> condenseAreaChunks(Set<ChunkPos> chunks, int radius) {
+            List<ChunkPos> centers = new ArrayList<>();
+            if (chunks == null || chunks.isEmpty()) return centers;
+
+            List<ChunkPos> ordered = new ArrayList<>(chunks);
+            ordered.sort(Comparator.<ChunkPos>comparingInt(pos -> pos.x).thenComparingInt(pos -> pos.z));
+
+            Set<ChunkPos> validCenters = findFullAreaCenters(ordered, radius);
+            Set<ChunkPos> covered = new HashSet<>();
+            for (ChunkPos pos : ordered) {
+                if (covered.contains(pos)) continue;
+                ChunkPos center = farthestAreaCenter(pos, validCenters, radius);
+                if (center == null) continue;
+                centers.add(center);
+                covered.addAll(getLocalChunkPos(center, radius));
+            }
+            return centers;
+        }
+
+        private static Set<ChunkPos> findFullAreaCenters(List<ChunkPos> ordered, int radius) {
+            int span = 2 * radius + 1;
+            Map<ChunkPos, Integer> rowLengths = new HashMap<>();
+            Map<ChunkPos, Integer> columnLengths = new HashMap<>();
+            Set<ChunkPos> centers = new HashSet<>();
+            for (ChunkPos pos : ordered) {
+                int row = rowLengths.getOrDefault(posAdd(pos, -1, 0), 0) + 1;
+                rowLengths.put(pos, row);
+                if (row < span) continue;
+                int column = columnLengths.getOrDefault(posAdd(pos, 0, -1), 0) + 1;
+                columnLengths.put(pos, column);
+                if (column >= span) centers.add(posAdd(pos, -radius, -radius));
+            }
+            return centers;
+        }
+
+        private static ChunkPos farthestAreaCenter(ChunkPos pos, Set<ChunkPos> validCenters, int radius) {
+            for (int x = radius; x >= -radius; x--) {
+                for (int z = radius; z >= -radius; z--) {
+                    ChunkPos center = posAdd(pos, x, z);
+                    if (validCenters.contains(center)) return center;
+                }
+            }
+            return null;
+        }
+
 
         /*
         public static String readNBT(ChunkAccess chunk, String property) {

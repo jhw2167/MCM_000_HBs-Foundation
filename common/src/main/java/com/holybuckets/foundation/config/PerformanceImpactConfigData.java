@@ -4,6 +4,10 @@ import com.holybuckets.foundation.Constants;
 import net.blay09.mods.balm.api.config.BalmConfigData;
 import net.blay09.mods.balm.api.config.Comment;
 import net.blay09.mods.balm.api.config.Config;
+import net.blay09.mods.balm.api.config.ExpectedType;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Config(Constants.MOD_ID)
 public class PerformanceImpactConfigData implements BalmConfigData {
@@ -32,6 +36,10 @@ public class PerformanceImpactConfigData implements BalmConfigData {
 
         @Comment("Skips background chunk loading while the server's average tick time is above this many milliseconds. A healthy server tick is 50ms or less. Raise it to let the explorer keep working on a busy server, lower it to make the explorer yield sooner. Takes integer value in milliseconds")
         public int chunkExploreMaxAllowedTickSize = 45;
+
+        @Comment("Dimensions where the chunks each player has traveled to are tracked and saved")
+        @ExpectedType(String.class)
+        public List<String> trackPlayerMovementInDimensions = new ArrayList<>(List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"));
     }
 
     public static class CHealingPowder {

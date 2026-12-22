@@ -17,6 +17,7 @@ import com.holybuckets.foundation.item.ModItems;
 import com.holybuckets.foundation.model.ManagedChunk;
 import com.holybuckets.foundation.networking.*;
 import com.holybuckets.foundation.player.ManagedPlayer;
+import com.holybuckets.foundation.player.PlayerTravelManager;
 import com.holybuckets.foundation.structure.StructureManager;
 import com.holybuckets.foundation.util.ModContext;
 import net.blay09.mods.balm.api.Balm;
@@ -75,6 +76,7 @@ public class FoundationInitializers {
         //SamplePlayerData.init(reg);
         ManagedChunk.init(reg);
         ManagedPlayer.init(reg);
+        PlayerTravelManager.init(reg);
 
         StructureManager.init(reg);
         BiomeManager.init(reg);

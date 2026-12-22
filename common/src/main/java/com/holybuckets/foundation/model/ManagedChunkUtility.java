@@ -3,7 +3,6 @@ package com.holybuckets.foundation.model;
 import com.holybuckets.foundation.GeneralConfig;
 import com.holybuckets.foundation.HBUtil;
 import com.holybuckets.foundation.event.EventRegistrar;
-import com.holybuckets.foundation.event.custom.ServerTickEvent;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.blay09.mods.balm.api.event.EventPriority;
 import net.blay09.mods.balm.api.event.LevelLoadingEvent;
@@ -30,9 +29,12 @@ import static com.holybuckets.foundation.model.ManagedChunk.*;
  * Description: Used to declutter the ManagedChunk class from static utility methods
  */
 public class ManagedChunkUtility {
+    private static final int CULL_BATCH_SIZE = 256;
+    private static final long CULL_GRACE_TICKS = 1200;
+
     static final Map<Level, ManagedChunkUtility> INSTANCES = new ConcurrentHashMap<>();
     final LevelAccessor level;
-    private Thread cullLevelChunksThread;
+    private Iterator<ManagedChunk> cullIterator;
 
     private ManagedChunkUtility(LevelAccessor level) {
         this.level = level;
@@ -272,61 +274,48 @@ public class ManagedChunkUtility {
     }
 
 
-    //*
-    void cullLevelChunks(ServerTickEvent event) {
-        if (cullLevelChunksThread != null && cullLevelChunksThread.isAlive()) return;
-        cullLevelChunksThread = new Thread(this::cullLevelChunks, "HBFoundation-CullLevelChunks");
-        cullLevelChunksThread.setDaemon(true);
-        cullLevelChunksThread.start();
+    void startCull() {
+        if(cullIterator != null) return;
+        Map<String, ManagedChunk> loadedChunks = LOADED_CHUNKS.get(level);
+        if(loadedChunks == null) return;
+        cullIterator = loadedChunks.values().iterator();
     }
 
-    /**
-     * Checks to make sure we are not holding a reference to a levelChunk that is trying to unload
-     *
-     */
-    private void cullLevelChunks()
+    void cullLevelChunks()
     {
-        if(LOADED_CHUNKS.get(level) == null) return;
+        if(cullIterator == null) return;
 
-        Map<String, ManagedChunk> loadedChunks = LOADED_CHUNKS.get(level);
-        boolean cull = loadedChunks.size() > 16_000;
-        for(ManagedChunk m : loadedChunks.values())
-        {
-            boolean isFullyLoaded = m.util.isChunkFullyLoaded(m.getChunkPos());
-            boolean hasLevelChunk = m.getLevelChunk() != null;
-
-            if( isFullyLoaded && hasLevelChunk) {
-                int i =0; //nothing
-            }
-            else if( !isFullyLoaded  && !hasLevelChunk ) {
-                int i =0; //nothing
-            }
-            else if( !isFullyLoaded  && hasLevelChunk && cull ) {
-                m.releaseLevelChunk();
-            }
-            else if( !isFullyLoaded  && hasLevelChunk && !cull )
-            {
-                List<String> localChunks = HBUtil.ChunkUtil.getLocalChunkIds(m.getChunkPos(), 1);
-                long countLoaded = localChunks.stream().filter( s -> m.util.isLoaded(s)).count();
-                if( countLoaded == 0 ) m.releaseLevelChunk();
-            }
-            else if( isFullyLoaded  && !hasLevelChunk ) {
-                ChunkPos cp = m.getChunkPos();
-                m.levelChunk = HBUtil.ChunkUtil.getLevelChunk(level, cp.x, cp.z, false);
-            }
-
+        long now = GeneralConfig.getInstance().getTotalTickCount();
+        for(int i = 0; i < CULL_BATCH_SIZE && cullIterator.hasNext(); i++) {
+            cullManagedChunk(cullIterator.next(), now);
         }
+        if(!cullIterator.hasNext()) cullIterator = null;
+    }
+
+    private void cullManagedChunk(ManagedChunk m, long now)
+    {
+        ChunkPos cp = m.getChunkPos();
+        LevelChunk current = level.getChunkSource().getChunkNow(cp.x, cp.z);
+        if(current != null) {
+            m.levelChunk = current;
+            return;
+        }
+
+        if(m.getCachedLevelChunk() != null) {
+            if(!isChunkFullyLoaded(cp)) m.releaseLevelChunk();
+            return;
+        }
+
+        if(now - m.getTickLoaded() < CULL_GRACE_TICKS) return;
+        if(LOADED_CHUNKS.get(level).remove(m.getId(), m))
+            LOADED_CHUNKPOS.get(level).remove(cp);
     }
 
 
     //* Boilerplate
 
-    private void shutdown () 
-    {
-        if(this.cullLevelChunksThread != null) {
-                this.cullLevelChunksThread.interrupt();
-                this.cullLevelChunksThread = null;
-        }
+    private void shutdown () {
+        this.cullIterator = null;
     }
 
 

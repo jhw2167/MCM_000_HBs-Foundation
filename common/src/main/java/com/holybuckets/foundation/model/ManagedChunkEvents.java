@@ -43,6 +43,7 @@ public class ManagedChunkEvents {
 
         TickType tickType = TickType.ON_1200_TICKS;
         reg.registerOnServerTick(tickType, ManagedChunkEvents::onServerTick1200);
+        reg.registerOnServerTick(TickType.ON_SINGLE_TICK, ManagedChunkEvents::onServerTick);
     }
 
     private static void onServerStopped(final ServerStoppedEvent event) {
@@ -140,11 +141,15 @@ public class ManagedChunkEvents {
             if(MixinManager.isEnabled("ManagedChunkEvents::onServerTick1200")) {
                 ManagedChunkUtility.INSTANCES.values()
                     .stream().filter( m -> !m.level.isClientSide())
-                    .forEach( m -> m.cullLevelChunks(event) );
+                    .forEach( ManagedChunkUtility::startCull );
             }
         } catch (Exception e) {
             MixinManager.recordError("ManagedChunkEvents::onServerTick1200", e);
         }
+    }
+
+    public static void onServerTick(ServerTickEvent event) {
+        ManagedChunkUtility.INSTANCES.values().forEach(ManagedChunkUtility::cullLevelChunks);
     }
 
 
